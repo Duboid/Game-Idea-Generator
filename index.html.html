@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Game Generator</title>
+<meta name="claude:search" content="A game idea generator in a kraft paper collage style. Press the roll button or spacebar to mash two famous games together, optionally with a theme such as Farming sim. Lock a card to keep it and reroll the rest.">
+<style>
+:root{box-sizing:border-box}
+*{box-sizing:border-box}
+body{margin:0;background:#c8a27a;color:#2b1d0f;font-family:"Courier New",Courier,monospace;min-height:100vh;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.board{max-width:560px;margin:0 auto;padding:28px 18px 48px;border:2px solid #8a6a46;margin-top:14px;margin-bottom:14px;position:relative}
+h1{font-size:18px;text-align:center;margin:6px 0 26px;font-weight:700}
+.card{position:relative;background:#f6efe1;border:1px solid #5a4330;padding:14px 16px;margin:0 auto 22px;width:100%;max-width:420px}
+.lab{font-size:11px;letter-spacing:.08em;color:#7a5a3a;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.val{font-size:19px;font-weight:700;min-height:1.4em;margin:6px 0 4px;overflow-wrap:anywhere}
+.card.theme .val{font-size:16px;font-style:italic}
+.card.spin .val{opacity:.5}
+.chk{display:flex;gap:6px;align-items:center;font-size:12px;cursor:pointer;user-select:none}
+.chk input{width:15px;height:15px;margin:0;accent-color:#5a4330}
+.add{display:block;width:100%;margin:-4px 0 18px;background:transparent;color:#5a4330;border:2px dashed #8a6a46;font:inherit;font-size:13px;letter-spacing:.06em;padding:10px;cursor:pointer}
+.add:hover{background:#e8d9b5}
+.add:focus-visible{outline:2px dotted #2b1d0f;outline-offset:3px}
+.roll{display:block;margin:6px auto 0;background:#b5402a;color:#fff;border:0;font:inherit;font-weight:700;font-size:16px;letter-spacing:.06em;padding:14px 28px;cursor:pointer}
+.roll:active{transform:translateY(2px)}
+.roll:focus-visible,.chk input:focus-visible,.copy:focus-visible,.hist button:focus-visible{outline:2px dotted #2b1d0f;outline-offset:3px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:space-between;align-items:center;margin:18px 0 6px;font-size:12px}
+.copy{font:inherit;font-size:12px;background:#f6efe1;color:#2b1d0f;border:1px solid #5a4330;padding:6px 12px;cursor:pointer}
+.recent{margin-top:24px}
+.recent h2{font-size:12px;letter-spacing:.08em;margin:0 0 6px;text-transform:uppercase;color:#7a5a3a}
+.hist{list-style:none;margin:0;padding:0;background:#f6efe1;border:1px solid #5a4330;max-height:200px;overflow:auto}
+.hist li{border-top:1px dashed #b8a07f}
+.hist li:first-child{border-top:0}
+.hist button{all:unset;display:block;width:100%;padding:7px 10px;cursor:pointer;font-size:13px;box-sizing:border-box}
+.hist button:hover{background:#2b1d0f;color:#f6efe1}
+.empty{padding:7px 10px;color:#7a5a3a;font-size:13px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#2b1d0f;color:#f6efe1;padding:6px 14px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (max-width:480px){.board{padding:20px 12px 40px}.val{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="board">
+<h1>Game Generator</h1>
+<div class="card" id="s0"><div class="lab"><span>Game 1</span><label class="chk"><input type="checkbox" data-i="0"> Lock</label></div><div class="val" id="v0" aria-live="polite"></div></div>
+<div class="card" id="s1"><div class="lab"><span>+ Game 2</span><label class="chk"><input type="checkbox" data-i="1"> Lock</label></div><div class="val" id="v1"></div></div>
+<div class="card theme" id="s2" style="display:none"><div class="lab"><span>Theme</span><label class="chk"><input type="checkbox" data-i="2"> Lock</label></div><div class="val" id="v2"></div></div>
+<button class="add" id="addTheme">+ Add a theme</button>
+<button class="roll" id="go">Roll new idea</button>
+<div class="bar">
+<input type="checkbox" id="useTheme" hidden>
+<span>Space or Enter rolls again</span>
+<button class="copy" id="copy">Copy idea</button>
+</div>
+<div class="recent"><h2>Recent rolls</h2><ul class="hist" id="hist"><li class="empty">Nothing yet.</li></ul></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+const GAMES=[...new Set([
+"Tetris","Pac-Man","Pong","Breakout","Frogger","Snake","Minesweeper","Solitaire","QWOP","Punch-Out!!",
+"Flappy Bird","Angry Birds","Fruit Ninja","Candy Crush","Peggle","Cookie Clicker","Tamagotchi","Wordle","Pinball","Temple Run","Plants vs. Zombies","Plague Inc.",
+"Super Mario Bros.","Sonic the Hedgehog","Celeste","Super Meat Boy","Getting Over It","Jump King","Hollow Knight","Metroid","Crash Bandicoot","Mirror’s Edge","Spelunky",
+"Slay the Spire","Hades","Vampire Survivors","Balatro","Dead Cells","The Binding of Isaac","Risk of Rain","FTL: Faster Than Light","Enter the Gungeon",
+"The Legend of Zelda","Dark Souls","Skyrim","Fallout","Final Fantasy","Pokémon","Monster Hunter","Diablo","Undertale","Stardew Valley","The Sims","Assassin’s Creed","Grand Theft Auto","Metal Gear Solid","Hitman","BioShock","Tomb Raider",
+"Half-Life","Portal","The Stanley Parable","Papers, Please","Phoenix Wright: Ace Attorney","Zork","The Oregon Trail",
+"Resident Evil","Five Nights at Freddy’s","Amnesia: The Dark Descent","Phasmophobia","Alien: Isolation","Among Us",
+"Minecraft","Terraria","Factorio","RimWorld","Dwarf Fortress","Kerbal Space Program","No Man’s Sky","Subnautica","Valheim","Don’t Starve","Project Zomboid","Teardown","Garry’s Mod","Besiege","Surgeon Simulator","Human: Fall Flat","Frostpunk","This War of Mine",
+"SimCity","RollerCoaster Tycoon","Civilization","StarCraft","Crusader Kings","Total War","XCOM","Fire Emblem","Football Manager","Game Dev Tycoon","Dungeon Keeper","Prison Architect","Teamfight Tactics","League of Legends","Hearthstone","Magic: The Gathering","Wingspan","Into the Breach",
+"Chess","Poker","Monopoly","Catan","Risk","Scrabble","Uno","Battleship","Go","Mahjong","Sorry!","Clue","Jenga",
+"Doom","Counter-Strike","Team Fortress 2","Fortnite","Left 4 Dead","Splatoon","Hotline Miami","Superhot","Escape from Tarkov","Helldivers 2","Borderlands",
+"Mario Kart","Super Smash Bros.","Street Fighter II","Guitar Hero","Dance Dance Revolution","Beat Saber","Wii Sports","Tony Hawk’s Pro Skater","Rocket League","NBA Jam","Gran Turismo","Burnout","Mario Party","Fall Guys","Overcooked","It Takes Two",
+"Noita","Loop Hero","Blue Prince","Opus Magnum","Rain World","Untitled Goose Game","Spore","Slime Rancher","Unpacking","Darkest Dungeon","The Longing","Nidhogg","Keep Talking and Nobody Explodes","Lethal Company","Dave the Diver","Dredge","Super Mario Maker","Cult of the Lamb","Golf With Your Friends","Peak","Deep Rock Galactic","Dead by Daylight","Sea of Thieves","Stray",
+"Baldur’s Gate 3","Job Simulator","Worms","Super Auto Pets","SpeedRunners","The Forest","Raft","Luck be a Landlord","Slot Machine","Geometry Dash","Dark and Darker","Chained Together","Bloons TD","10000000"
+])];
+const THEMES=[...new Set(["Roguelike","Roguelite","Deckbuilder","Metroidvania","Souls-like","Survival","Open World","Sandbox","City Builder","Colony Sim","Farming Sim","Tower Defense","Visual Novel","Rhythm","Puzzle","Platformer","Precision Platformer","Bullet Hell","Horror","Psychological Horror","Co-op","Local Multiplayer","Automation","Idle","Card Battler","Auto Battler","Extraction Shooter","Battle Royale","Walking Simulator","Point & Click","Turn-Based Tactics","Turn-Based Strategy","Real Time Tactics","4X","Grand Strategy","Physics","Stealth","Dating Sim","Fishing","Cozy","Hack and Slash","Looter Shooter","Party Game","Social Deduction","Base Building","Crafting","Resource Management","Time Management","Mystery","Detective","Parkour","Racing","Fighting","Pixel Graphics","Procedural Generation","Text-Based","Lovecraftian","Cyberpunk","Space","Pirates","Post-apocalyptic","Zombies","Dark Fantasy","Medieval","Western","Noir","Cute","Retro","Hand-drawn","Anime","Sports","Story Rich","Choose Your Own Adventure","Mining","Trading","Naval","Programming","Wholesome","Difficult","Relaxing","Minimalist","Dungeon Crawler","Immersive Sim","Emergent Gameplay","Hunting","Cooking","Driving","Flight","Submarine","Arena Shooter","Twin Stick Shooter","Boomer Shooter","Shoot ’Em Up","Beat ’em up","Match 3","Hidden Object","Word Game","Trivia","Life Sim","Tabletop","Sokoban","Superhero","Vampire","Mechs","Time Travel","Heist","Space Sim"])];
+
+const $=id=>document.getElementById(id);
+const locked=[false,false,false],cur=["","",""],hist=[];
+let busy=false;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const text=()=>cur[0]+" + "+cur[1]+($("useTheme").checked&&cur[2]?", theme: "+cur[2]:"");
+function setVal(i,n){$("v"+i).textContent=n}
+function roll(){
+  if(busy)return;
+  const useT=$("useTheme").checked,f=cur.slice();
+  if(!locked[0])f[0]=pick(locked[1]?GAMES.filter(x=>x!==f[1]):GAMES);
+  if(!locked[1])f[1]=pick(GAMES.filter(x=>x!==f[0]));
+  if(!locked[2])f[2]=pick(THEMES);
+  const slots=[0,1,2].filter(i=>!locked[i]&&(i<2||useT));
+  const done=()=>{for(let i=0;i<3;i++){cur[i]=f[i];setVal(i,cur[i]);$("s"+i).classList.remove("spin")}
+    busy=false;hist.unshift(text());if(hist.length>30)hist.pop();renderHist()};
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches||!slots.length){done();return}
+  busy=true;slots.forEach(i=>$("s"+i).classList.add("spin"));
+  let n=0;const t=setInterval(()=>{slots.forEach(i=>setVal(i,pick(i<2?GAMES:THEMES)));if(++n>=2){clearInterval(t);done()}},48);
+}
+function renderHist(){
+  const ul=$("hist");ul.textContent="";
+  if(!hist.length){const li=document.createElement("li");li.className="empty";li.textContent="Nothing yet.";ul.appendChild(li);return}
+  hist.forEach(h=>{const li=document.createElement("li"),b=document.createElement("button");b.textContent=h;b.title="Click to copy";b.onclick=()=>copy(h);li.appendChild(b);ul.appendChild(li)});
+}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),1400)}
+function copy(s){
+  const ok=()=>toast("Copied");
+  const fb=()=>{const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");ok()}catch(e){toast("Copy failed")}ta.remove()};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(s).then(ok,fb);else fb();
+}
+document.querySelectorAll("input[data-i]").forEach(c=>c.addEventListener("change",()=>{locked[+c.dataset.i]=c.checked}));
+$("go").addEventListener("click",roll);
+$("copy").addEventListener("click",()=>copy(text()));
+$("addTheme").addEventListener("click",()=>{$("useTheme").checked=true;$("s2").style.display="";$("addTheme").style.display="none";if(!cur[2])setVal(2,pick(THEMES));cur[2]=$("v2").textContent});
+document.addEventListener("keydown",e=>{
+  if(e.target.closest&&e.target.closest("button,input"))return;
+  if(e.code==="Space"||e.key==="Enter"){e.preventDefault();roll()}
+});
+roll();
+</script>
+</body>
+</html>
